@@ -16,6 +16,8 @@ Public Codex/Claude-style skills for safe SEO operations.
 2. Run `safe-seo-operator` only on approved Green items from the AI Tasks queue.
 3. Re-run `seocat` on the SafeSEO logs to refresh team tasks, manual review queues, and execution batches.
 
+For a simple step-by-step operating procedure, see [SOP.md](SOP.md).
+
 ## Safety Model
 
 - AI/SafeSEO may handle approved Green metadata, social metadata, focus keyphrase, alt text, verification, reports, and rollback logs.
