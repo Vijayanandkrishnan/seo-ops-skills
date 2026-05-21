@@ -1,0 +1,8 @@
+interface:
+  display_name: "SEO Categorizer"
+  short_description: "Split SEO audit work into team handoffs"
+  brand_color: "#2563EB"
+  default_prompt: "Use $seocat to audit this site, classify Safe SEO work, and create Tech, SEO, and AI team handoff files."
+
+policy:
+  allow_implicit_invocation: true

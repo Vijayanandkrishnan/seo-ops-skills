@@ -1,0 +1,7 @@
+interface:
+  display_name: "Safe SEO Operator"
+  short_description: "Safe SEO without site-breaking changes"
+  default_prompt: "Use $safe-seo-operator to audit this site, perform only allowlisted safe SEO actions, draft or report anything risky, keep a change log, verify results, and return an employee-ready handoff report."
+
+policy:
+  allow_implicit_invocation: true
