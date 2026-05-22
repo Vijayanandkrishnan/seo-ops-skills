@@ -28,6 +28,8 @@ Use /seocat to audit and categorize https://example.com
 - `seo_team_tasks.csv`
 - `ai_tasks_for_safeseo.csv`
 
+These are the main tracking files. Teams should update status directly in these sheets until completion.
+
 ## 3. Review The Three Queues
 
 ### Tech Team Tasks
@@ -111,24 +113,34 @@ After SafeSEO creates deployment and verification logs, run `seocat` again on th
 
 Purpose:
 
-- preserve completed SafeSEO work as evidence
+- preserve completed SafeSEO work as evidence in the AI task tracker
 - refresh Tech Team tasks
 - refresh SEO Team tasks
 - refresh AI/SafeSEO tasks
-- create manual review and batch files
 
-## 7. Use Supporting Batch Files When Needed
+## 7. Track Progress In The Same Three Files
 
-`seocat` may also generate:
+Do not create a second tracking system by default.
 
-- operator task packets
-- developer/admin tickets
-- owner review queue
-- handoff gaps
-- batch plan
-- preserved SafeSEO evidence
+Use these columns inside the three task files:
 
-Use these when handing work to junior operators, reviewers, owners, or developers.
+- `Task ID`
+- `Task Type`
+- `Workflow Status`
+- `Assigned To`
+- `Due Date`
+- `Last Updated`
+- `Completion Proof`
+- `Review Status`
+- `Reviewer`
+- `Notes`
+
+Examples:
+
+- A developer ticket is a row in `tech_team_tasks.csv`.
+- An owner review item is a row in `seo_team_tasks.csv`.
+- A SafeSEO approval item is a row in `ai_tasks_for_safeseo.csv`.
+- A completed SafeSEO verification item remains in `ai_tasks_for_safeseo.csv` as evidence.
 
 ## 8. Hard Rules
 
@@ -165,4 +177,5 @@ Dev Ticket
 4. Run safe-seo-operator on AI tasks only.
 5. Re-run seocat after SafeSEO logs.
 6. Send Tech tasks to developers and SEO tasks to SEO team.
+7. Track all progress in the same three sheets.
 ```

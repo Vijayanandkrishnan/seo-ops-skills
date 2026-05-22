@@ -1,6 +1,6 @@
 ---
 name: seocat
-description: Use this skill when the user asks for /seocat, /seocategory, SEO audit categorization, team handoff docs, Safe SEO routing, manual approval queues, or execution batches for SEO, Dev, AI/SafeSEO, owners, and newbie operators. This skill reuses the local seo skill for the audit plan, safe-seo-operator for approved Green live SEO fixes, and includes the useful batch-packet logic from seo-batch-operator.
+description: Use this skill when the user asks for /seocat, /seocategory, SEO audit categorization, team task trackers, Safe SEO routing, or a clean three-queue SEO workflow for Tech Team, SEO Team, and AI/SafeSEO. This skill reuses the local seo skill for the audit plan and safe-seo-operator for approved Green live SEO fixes.
 metadata:
   version: 1.0.0
 ---
@@ -9,9 +9,9 @@ metadata:
 
 ## Overview
 
-`seocat` is an orchestration skill for turning an SEO audit into team-ready execution files. It reuses the local `seo` skill for the audit itself, applies the `safe-seo-operator` risk model to separate work into Tech Team, SEO Team, and AI Team handoffs, and creates batch-style task packets for manual review, owner approval, newbie operators, and developers.
+`seocat` is an orchestration skill for turning an SEO audit into three team task trackers. It reuses the local `seo` skill for the audit itself, applies the `safe-seo-operator` risk model, and separates work into Tech Team Tasks, SEO Team Tasks, and AI Tasks for SafeSEO.
 
-Use this when the user says `/seocat`, `/seocategory`, "`$seo` audit and categorize", "give tech/seo/ai handoffs", "create manual review approval batches", or asks to convert an SEO workflow into safe implementation queues.
+Use this when the user says `/seocat`, `/seocategory`, "`$seo` audit and categorize", "give tech/seo/ai tasks", "create task trackers", or asks to convert an SEO workflow into safe implementation queues.
 
 ## Required Skill Reuse
 
@@ -21,19 +21,19 @@ Do not duplicate the full audit logic here. First use the local `seo` skill for 
 $seo audit https://example.com
 ```
 
-Then use `safe-seo-operator` to decide what can be handled by the AI Team and what must be routed to SEO or Tech. Use the integrated execution-batch layer instead of a separate `seo-batch-operator` run unless the user explicitly wants a standalone Phase 2 packet.
+Then use `safe-seo-operator` to decide what can be handled by the AI Team and what must be routed to SEO or Tech.
 
 ## Recommended Run Order
 
 Use `/seocat` as the main orchestrator:
 
 1. Run `/seocat` or `$seo audit {site}` plus categorization to create the first Team SEO, Team Dev, and AI/SafeSEO queues.
-2. Send the AI/SafeSEO Green approval pack for manual approval.
-3. Run `$safe-seo-operator` only on approved Green live items.
-4. Re-run `/seocat` on the SafeSEO logs to refresh team handoffs and execution batches.
-5. Give Team SEO and Team Dev their batches. Give newbie operators only packetized verification/draft tasks.
+2. The team updates progress directly in the three generated task trackers.
+3. Send the AI/SafeSEO Green tasks for manual approval.
+4. Run `$safe-seo-operator` only on approved Green AI tasks.
+5. Re-run `/seocat` on the SafeSEO logs to refresh the same three task trackers.
 
-Do not run `seo-batch-operator` separately by default. Its strongest controls are now included here: handoff gaps, preserved SafeSEO evidence, operator packets, developer/admin tickets, owner review queue, batch plan, human review gates, and end-of-batch reporting.
+Do not create separate ticket/packet documents by default. Tech tickets, SEO review items, owner review items, SafeSEO approval items, and completion tracking should all live inside the relevant team task tracker.
 
 ## Workflow
 
@@ -55,13 +55,10 @@ Do not run `seo-batch-operator` separately by default. Its strongest controls ar
    - Generate separate CSV and XLSX files for `Tech Team Tasks`, `SEO Team Tasks`, and `AI Tasks for SafeSEO`.
    - Include enough detail that the receiving team can act without reopening the full audit.
 
-5. Build manual review and execution batches.
-   - Preserve completed SafeSEO rows as evidence and rollback references. Do not reassign completed SafeSEO work to operators.
-   - Create Green verification/data-entry packets only when the action does not change the live site.
-   - Create Yellow draft-only packets for H1, visible content, duplicate/thin content, and internal-link ideas.
-   - Create developer/admin tickets for Red and Yellow/Red work.
-   - Create owner review items for pricing, review, testimonial, guarantee, legal, medical, factual claim, or "best" language.
-   - Create handoff gaps when SafeSEO, GSC, analytics, rollback, owner claim rules, or crawl evidence is missing.
+5. Track review, approval, fix, and completion in the three task trackers.
+   - Use `Task Type` to identify SafeSEO approval, SEO review, owner review, dev cleanup, schema, performance, redirects, and verification work.
+   - Use `Workflow Status`, `Assigned To`, `Due Date`, `Last Updated`, `Completion Proof`, `Review Status`, `Reviewer`, and `Notes` for progress tracking.
+   - Preserve completed SafeSEO rows as evidence and rollback references inside the AI task tracker. Do not reassign completed SafeSEO work as new work.
 
 6. Run Safe SEO for the AI Tasks queue.
    - If the user has already approved a metadata or Safe SEO approval pack, apply only approved Green changes with `safe-seo-operator`.
@@ -145,12 +142,14 @@ Never use admin credentials in final docs. Never include app passwords in output
 
 ## Required Handoff Columns
 
-Every team CSV/XLSX should include these columns where possible:
+Every team CSV/XLSX should be a progress tracker and include these columns where possible:
 
 ```text
-Team, URL, Page/Location, Issue, Evidence, Current Value, Recommended Action,
+Task ID, Team, Task Type, Workflow Status, Assigned To, Due Date, Last Updated,
+URL, Page/Location, Issue, Evidence, Current Value, Recommended Action,
 SafeSEO Risk Tier, Approval Gate, Implementation Surface, Verification,
-Rollback, Priority, Status, Source File
+Rollback, Priority, Completion Proof, Review Status, Reviewer, Notes,
+Source Status, Source File
 ```
 
 If a source file uses different column names, normalize them into this schema.
@@ -162,30 +161,11 @@ Create these files for a standard run:
 - `{site}_tech_team_tasks.csv` and `.xlsx`
 - `{site}_seo_team_tasks.csv` and `.xlsx`
 - `{site}_ai_tasks_for_safeseo.csv` and `.xlsx`
-- `{site}_tech_team_handoff.csv` and `.xlsx`
-- `{site}_seo_team_handoff.csv` and `.xlsx`
-- `{site}_ai_team_handoff.csv` and `.xlsx`
 - `{site}_team_summary.csv`
 - `{site}_seocat_run_notes.md`
-- `{site}_operator_task_packets.csv` and `.xlsx`
-- `{site}_developer_admin_tickets.csv` and `.xlsx`
-- `{site}_owner_review_queue.csv` and `.xlsx`
-- `{site}_batch_plan.csv` and `.xlsx`
-- `{site}_handoff_gaps.csv` and `.xlsx`
-- `{site}_safeseo_preserved_completed_work.csv` and `.xlsx`
-- `{site}_seocat_execution_batch_report.md`
 
 Use `scripts/build_team_handoffs.py` when you already have audit CSVs or a combined action CSV to split into team files.
-Use `scripts/build_execution_batches.py` after team handoffs exist to create manual-review, operator, developer/admin, owner, and SafeSEO preservation batches.
-
-Example:
-
-```bash
-python3 ~/.codex/skills/seocat/scripts/build_execution_batches.py \
-  --site exampleco \
-  --website https://example.com \
-  --input-dir /path/to/outputs/exampleco-seocat-YYYYMMDD
-```
+Do not create separate operator packet, developer ticket, owner review, or approval-pack files unless the user explicitly asks for an expanded export.
 
 ## Validation
 
@@ -194,10 +174,9 @@ Before finalizing:
 - Confirm all high-risk tasks are in Tech Team or SEO Team, not AI Team.
 - Confirm AI Team actions are Green and approval-gated.
 - Confirm schema is not marked as a live Safe SEO fix unless explicit approval and safe CMS surface are documented.
-- Confirm completed SafeSEO work is preserved as evidence and not reassigned as operator work.
-- Confirm newbie operator packets contain allowed actions, forbidden actions, exact steps, verification, review checklist, rollback, and escalation.
-- Confirm owner-sensitive claims are routed to owner review.
-- Confirm Team SEO and Team Dev each get their own actionable batch files.
+- Confirm completed SafeSEO work is preserved as evidence and not reassigned as new work.
+- Confirm owner-sensitive claims are routed to SEO Team Tasks with `Task Type = Owner Review / Claim Check`.
+- Confirm Team SEO, Team Dev, and AI/SafeSEO each get one clear actionable task tracker.
 - Confirm CSV files open as valid CSV and XLSX files are generated when spreadsheet dependencies are available.
 - Confirm final docs do not expose credentials, tokens, or app passwords.
 

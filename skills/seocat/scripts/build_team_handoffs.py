@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Split SEO audit CSV rows into Tech, SEO, and AI team handoffs."""
+"""Split SEO audit CSV rows into three team task trackers."""
 
 from __future__ import annotations
 
@@ -12,7 +12,13 @@ from pathlib import Path
 from typing import Dict, Iterable, List, Tuple
 
 FIELDS = [
+    "Task ID",
     "Team",
+    "Task Type",
+    "Workflow Status",
+    "Assigned To",
+    "Due Date",
+    "Last Updated",
     "URL",
     "Page/Location",
     "Issue",
@@ -25,7 +31,11 @@ FIELDS = [
     "Verification",
     "Rollback",
     "Priority",
-    "Status",
+    "Completion Proof",
+    "Review Status",
+    "Reviewer",
+    "Notes",
+    "Source Status",
     "Source File",
 ]
 
@@ -194,6 +204,76 @@ def infer_verification(team: str, text: str) -> str:
     return "Review in GSC or CMS preview and sign off before implementation"
 
 
+def infer_task_type(team: str, risk: str, source_name: str, issue: str, text: str) -> str:
+    source_l = source_name.lower()
+    risk_l = risk.lower()
+    issue_l = issue.lower()
+    text_l = text.lower()
+
+    if team == "AI Team":
+        if any(token in source_l for token in ["metadata_deployment", "metadata_verification", "admin_field_verification"]):
+            return "SafeSEO Evidence / Verification"
+        if "metadata_approval" in source_l:
+            return "SafeSEO Approval / Green Metadata"
+        if "safe_seo_working_plan" in source_l:
+            return "SafeSEO Plan / Green"
+        return "SafeSEO Green Task"
+
+    if team == "SEO Team":
+        if "heading_intent" in source_l:
+            return "Manual Review / H1 Intent"
+        if "metadata_summary" in source_l:
+            return "Manual Review / Metadata"
+        if "sitemap_action" in source_l and re.search(r"\b(yellow|red)\b", risk_l):
+            return "Manual Review / Page Disposition"
+        if "sitemap_action" in source_l:
+            return "SEO Validation / Sitemap"
+        if "owner review" in text_l or re.search(r"\b(pricing|price|deposit|refund|guarantee|testimonial|reviews?)\b", text_l):
+            return "Owner Review / Claim Check"
+        return "SEO Review / Decision"
+
+    if team == "Tech Team":
+        if "schema" in issue_l or "schema" in text_l:
+            return "Dev Task / Schema"
+        if re.search(r"performance|lcp|inp|cls|cache|cdn|asset|javascript|css", text_l):
+            return "Dev Task / Performance"
+        if re.search(r"redirect|301|delete|remove|noindex|canonical|robots|sitemap|slug", text_l):
+            return "Dev Task / Redirect or Indexing"
+        if re.search(r"dev|demo|staging|leftover|placeholder|footer|navigation|menu", text_l):
+            return "Dev Task / Cleanup"
+        return "Dev Task"
+
+    return "Task"
+
+
+def infer_workflow_status(team: str, risk: str, source_name: str, source_status: str) -> str:
+    source_l = source_name.lower()
+    status_l = source_status.lower()
+    risk_l = risk.lower()
+
+    if team == "AI Team":
+        if any(token in source_l for token in ["metadata_deployment", "metadata_verification", "admin_field_verification"]):
+            if any(token in status_l for token in ["saved", "yes", "checked", "completed"]):
+                return "SafeSEO Completed / Evidence"
+        if "metadata_approval" in source_l:
+            return "Needs Approval"
+        if "safe_seo_working_plan" in source_l:
+            if "completed" in status_l:
+                return "SafeSEO Completed / Evidence"
+            return "Ready for SafeSEO Approval"
+        return "Ready for SafeSEO Approval"
+
+    if team == "SEO Team":
+        if "green audit" in risk_l:
+            return "Needs Validation"
+        return "Manual Review"
+
+    if team == "Tech Team":
+        return "Not Started"
+
+    return "Not Started"
+
+
 def infer_issue(row: Dict[str, str], source_name: str) -> str:
     explicit = get(row, "Issue")
     if explicit:
@@ -322,9 +402,17 @@ def normalize(row: Dict[str, str], source: Path) -> Dict[str, str]:
     status = get(row, "Status", "Match", "Title match", "Description match")
 
     issue = infer_issue(row, source_name)
+    task_type = infer_task_type(team, risk, source_name, issue, text)
+    workflow_status = infer_workflow_status(team, risk, source_name, status)
 
     return {
+        "Task ID": "",
         "Team": team,
+        "Task Type": task_type,
+        "Workflow Status": workflow_status,
+        "Assigned To": "",
+        "Due Date": "",
+        "Last Updated": "",
         "URL": get(row, "URL", "Final URL"),
         "Page/Location": get(row, "Page", "Location/page", "Area", "WP page ID"),
         "Issue": issue,
@@ -337,7 +425,11 @@ def normalize(row: Dict[str, str], source: Path) -> Dict[str, str]:
         "Verification": get(row, "Verification", "Recommended validation") or infer_verification(team, text),
         "Rollback": get(row, "Rollback", "Rollback note") or "Record current value/state before implementation; restore if validation fails",
         "Priority": get(row, "Priority") or ("High" if team == "Tech Team" and (re.search(r"\bred\b", risk.lower()) or "high" in text.lower()) else "Medium"),
-        "Status": status or get(row, "Approval needed") or "Open",
+        "Completion Proof": "",
+        "Review Status": "",
+        "Reviewer": "",
+        "Notes": "",
+        "Source Status": status or get(row, "Approval needed") or "Open",
         "Source File": source_name,
     }
 
@@ -381,21 +473,31 @@ def write_xlsx(path: Path, rows: List[Dict[str, str]]) -> bool:
     sheet.freeze_panes = "A2"
     sheet.auto_filter.ref = sheet.dimensions
     widths = {
-        "A": 14,
-        "B": 44,
-        "C": 28,
-        "D": 34,
-        "E": 44,
-        "F": 42,
-        "G": 48,
-        "H": 28,
-        "I": 38,
-        "J": 32,
+        "A": 16,
+        "B": 14,
+        "C": 30,
+        "D": 24,
+        "E": 18,
+        "F": 16,
+        "G": 18,
+        "H": 44,
+        "I": 28,
+        "J": 34,
         "K": 44,
-        "L": 44,
-        "M": 12,
-        "N": 18,
-        "O": 30,
+        "L": 42,
+        "M": 48,
+        "N": 28,
+        "O": 38,
+        "P": 32,
+        "Q": 44,
+        "R": 44,
+        "S": 12,
+        "T": 28,
+        "U": 18,
+        "V": 18,
+        "W": 32,
+        "X": 20,
+        "Y": 30,
     }
     for col, width in widths.items():
         sheet.column_dimensions[col].width = width
@@ -424,10 +526,16 @@ def task_stem(site: str, team: str) -> str:
     return f"{site}_{team_slug(team)}_tasks"
 
 
+def assign_task_ids(team: str, rows: List[Dict[str, str]]) -> None:
+    prefix = {"Tech Team": "TECH", "SEO Team": "SEO", "AI Team": "AI"}.get(team, "TASK")
+    for index, row in enumerate(rows, 1):
+        row["Task ID"] = f"{prefix}-{index:03d}"
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--site", required=True, help="Site slug used in output filenames, e.g. exampleco")
-    parser.add_argument("--out-dir", required=True, type=Path, help="Directory for generated handoff files")
+    parser.add_argument("--out-dir", required=True, type=Path, help="Directory for generated team task files")
     parser.add_argument("inputs", nargs="+", type=Path, help="Input audit/action CSV files")
     return parser.parse_args()
 
@@ -450,22 +558,16 @@ def main() -> int:
     xlsx_available = True
     summary_rows: List[Dict[str, str]] = []
     for team, rows in grouped.items():
-        slug = team_slug(team)
-        csv_path = args.out_dir / f"{args.site}_{slug}_handoff.csv"
-        xlsx_path = args.out_dir / f"{args.site}_{slug}_handoff.xlsx"
+        assign_task_ids(team, rows)
         task_csv_path = args.out_dir / f"{task_stem(args.site, team)}.csv"
         task_xlsx_path = args.out_dir / f"{task_stem(args.site, team)}.xlsx"
-        write_csv(csv_path, rows)
         write_csv(task_csv_path, rows)
-        xlsx_available = write_xlsx(xlsx_path, rows) and xlsx_available
         xlsx_available = write_xlsx(task_xlsx_path, rows) and xlsx_available
         risk_counts = Counter(row["SafeSEO Risk Tier"] for row in rows)
         summary_rows.append(
             {
                 "Team": team,
                 "Rows": str(len(rows)),
-                "CSV": str(csv_path),
-                "XLSX": str(xlsx_path) if xlsx_path.exists() else "",
                 "Task CSV": str(task_csv_path),
                 "Task XLSX": str(task_xlsx_path) if task_xlsx_path.exists() else "",
                 "Top Risk Tiers": "; ".join(f"{risk}: {count}" for risk, count in risk_counts.most_common(5)),
@@ -474,13 +576,13 @@ def main() -> int:
 
     summary_path = args.out_dir / f"{args.site}_team_summary.csv"
     with summary_path.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=["Team", "Rows", "CSV", "XLSX", "Task CSV", "Task XLSX", "Top Risk Tiers"])
+        writer = csv.DictWriter(handle, fieldnames=["Team", "Rows", "Task CSV", "Task XLSX", "Top Risk Tiers"])
         writer.writeheader()
         writer.writerows(summary_rows)
 
     if not xlsx_available:
         print("Generated CSV files. XLSX export skipped because openpyxl is unavailable.")
-    print(f"Wrote handoffs to {args.out_dir}")
+    print(f"Wrote team task trackers to {args.out_dir}")
     return 0
 
 

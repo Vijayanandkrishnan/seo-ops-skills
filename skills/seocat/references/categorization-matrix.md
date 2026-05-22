@@ -48,17 +48,17 @@ Assign to AI Team only when the Safe SEO Operator allows it and the approval gat
 - Bulk edits over 20 URLs require explicit batching, approval, and rollback notes.
 - Any credential, password, token, or app password must be excluded from handoff docs.
 
-## Integrated Batch Layer
+## Three Tracker Model
 
-After Team SEO, Team Dev, and AI/SafeSEO handoffs exist, build execution batches inside seocat:
+`seocat` should create one clear set of progress trackers:
 
-| Batch | Owner | Allowed | Forbidden |
+| Tracker | Owner | Includes | Excludes |
 | --- | --- | --- | --- |
-| SafeSEO preservation | SEO lead | Keep approval/deployment/verification logs as evidence | Reassign completed metadata as new operator work |
-| Green verification | Newbie operator | Verify status, final URL, canonical, robots, screenshots, data entry | Log in, edit CMS, change sitemap/canonical/noindex/redirects/content |
-| Yellow drafts | Newbie operator + SEO reviewer | Draft H1/content/internal-link/duplicate-content recommendations | Publish, rewrite live content, change URLs/indexing/schema |
-| Developer/admin queue | Tech Team | Implement approved technical changes with rollback | Newbie operator live execution |
-| Owner review | Owner + SEO lead | Approve or reject pricing, review, testimonial, guarantee, medical/legal, or "best" claims | Invent facts, publish unapproved claims |
+| Tech Team Tasks | Developers/admins | Redirects, noindex/canonicals, schema deployment, robots/sitemap settings, performance, code/theme/plugin/server/cache/navigation/form work | AI/SafeSEO live work |
+| SEO Team Tasks | SEO lead/team | Manual review, intent, metadata approval, H1/content drafts, sitemap/GSC decisions, page disposition, owner review | Developer-only implementation |
+| AI Tasks for SafeSEO | AI/SafeSEO operator | Approved or approval-ready Green metadata, social metadata, focus keyphrase, alt text, verification, deployment logs, rollback evidence | Yellow/Red changes, schema deployment, redirects, noindex/canonicals |
+
+Any old "ticket", "packet", "owner review", or "approval pack" concept should be represented as a `Task Type` inside one of these three trackers instead of becoming a separate file by default.
 
 Manual-review state names:
 

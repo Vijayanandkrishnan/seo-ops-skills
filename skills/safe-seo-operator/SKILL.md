@@ -178,9 +178,9 @@ Return:
 
 If stopped mid-task, return the same report format with "completed", "not completed", and "safe resume point" sections.
 
-## SEO Batch Operator Handoff
+## seocat Handoff
 
-When SafeSEO finishes, include a handoff block for `$seo-batch-operator` unless the user asked for audit-only:
+When SafeSEO finishes, include a handoff block for `/seocat` unless the user asked for audit-only:
 
 - Baseline crawl/audit date.
 - URLs reviewed.
@@ -194,7 +194,13 @@ When SafeSEO finishes, include a handoff block for `$seo-batch-operator` unless 
 - Owner Review items.
 - Access or data limitations.
 
-This handoff is the starting input for SEO Batch Operator. Do not ask newbie operators to work from a raw crawl without this handoff.
+This handoff is the starting input for refreshing the three `/seocat` task trackers:
+
+- Tech Team Tasks.
+- SEO Team Tasks.
+- AI Tasks for SafeSEO.
+
+Do not create a separate packet/ticket system by default. Completed SafeSEO work should return to `/seocat` as evidence and rollback context inside the AI task tracker.
 
 ## Metadata Writing Standards
 
